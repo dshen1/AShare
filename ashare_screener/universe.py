@@ -14,6 +14,13 @@ import pandas as pd
 
 CACHE_DIR = Path(os.environ.get("ASHARE_CACHE_DIR", ".cache"))
 
+NATIONAL_TEAM_CODES: set[str] = {
+    "601398", "601288", "601988", "600028", "601857", "601088", "600900",
+    "601628", "601318", "601319", "601601", "601336",
+    "600036", "601166", "600000", "600016", "601818", "000001",
+    "600030", "601211", "601066", "600519", "601668",
+}
+
 FALLBACK_TOP100: list[tuple[str, str]] = [
     ("600519", "贵州茅台"), ("601318", "中国平安"), ("300750", "宁德时代"),
     ("601398", "工商银行"), ("600036", "招商银行"), ("601857", "中国石油"),
@@ -54,7 +61,7 @@ def _fallback_universe(limit: int) -> pd.DataFrame:
         if code in seen:
             continue
         seen.add(code)
-        rows.append({"code": code, "name": name, "weight": None})
+        rows.append({"code": code, "name": name, "weight": None, "national_team": code in NATIONAL_TEAM_CODES})
     return pd.DataFrame(rows).head(limit)
 
 
@@ -63,7 +70,10 @@ def get_universe(limit: int = 100, use_cache: bool = True) -> pd.DataFrame:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_file = CACHE_DIR / f"universe_top{limit}.csv"
     if use_cache and cache_file.exists():
-        return pd.read_csv(cache_file, dtype={"code": str})
+        df = pd.read_csv(cache_file, dtype={"code": str})
+        if "national_team" not in df.columns:
+            df["national_team"] = df["code"].isin(NATIONAL_TEAM_CODES)
+        return df
 
     try:
         import akshare as ak
@@ -78,6 +88,7 @@ def get_universe(limit: int = 100, use_cache: bool = True) -> pd.DataFrame:
         else:
             cons["weight"] = None
         df = cons[["code", "name", "weight"]].drop_duplicates("code").head(limit)
+        df["national_team"] = df["code"].isin(NATIONAL_TEAM_CODES)
         df.to_csv(cache_file, index=False)
         return df
     except Exception:

@@ -16,6 +16,8 @@ def test_universe_has_heavy_weights():
     assert len(df) >= 80
     assert df["code"].is_unique
     assert "600519" in set(df["code"])
+    assert df.loc[df["code"] == "601398", "national_team"].iloc[0]
+    assert not df.loc[df["code"] == "000002", "national_team"].iloc[0]
 
 
 def test_indicator_bridge():
@@ -34,8 +36,10 @@ def test_screener_demo():
     universe = get_universe(limit=5, use_cache=False)
     table = build_screener(universe, start="20240101", end="20250101", demo=True)
     assert len(table) == len(universe)
-    row = snapshot_row("600519", "贵州茅台", compute_indicators(_synthetic_bars("600519", "贵州茅台"), use_cache=False))
-    assert row["close"] > 0 and row["mfi"] is not None
+    row = snapshot_row("600519", "贵州茅台", compute_indicators(_synthetic_bars("600519", "贵州茅台"), use_cache=False), national_team=True)
+    assert row["close"] > 0 and row["mfi"] is not None and row["national_team"] == "★"
+    table_nt = build_screener(get_universe(limit=5, use_cache=False), start="20240101", end="20250101", demo=True)
+    assert "national_team" in table_nt.columns
 
 
 if __name__ == "__main__":

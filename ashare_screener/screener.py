@@ -10,7 +10,7 @@ from .data import fetch_bars, fetch_name
 from .indicators import compute_indicators
 
 
-def snapshot_row(code: str, name: str, df: pd.DataFrame) -> dict:
+def snapshot_row(code: str, name: str, df: pd.DataFrame, national_team: bool = False) -> dict:
     last = df.iloc[-1]
     prev = df.iloc[-2] if len(df) > 1 else last
     bb_pos = None
@@ -25,6 +25,7 @@ def snapshot_row(code: str, name: str, df: pd.DataFrame) -> dict:
     return {
         "code": code,
         "name": name,
+        "national_team": "★" if national_team else "",
         "close": round(float(last["close"]), 3),
         "chg_pct": round(float(last["pct_change"]), 2) if "pct_change" in df and not math.isnan(last["pct_change"]) else None,
         "atr_pct": round(float(last["atr"]) / float(last["close"]) * 100, 2) if not math.isnan(last["atr"]) else None,
@@ -53,7 +54,7 @@ def build_screener(universe: pd.DataFrame, start: str, end: str, adjust: str = "
             if df.empty:
                 continue
             df = compute_indicators(df)
-            rows.append(snapshot_row(code, name, df))
+            rows.append(snapshot_row(code, name, df, bool(row.get("national_team", False))))
         except Exception:
             continue
     return pd.DataFrame(rows)

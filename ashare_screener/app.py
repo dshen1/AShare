@@ -22,7 +22,7 @@ OVERLAYS = {"bb": "Bollinger Bands (20,2)", "kc": "Keltner Channel (20)", "dc": 
 SUBPLOTS = {"atr": "ATR(14)", "bbw": "BB Width", "obv": "OBV", "mfi": "MFI(14)", "cmf": "CMF(20)", "vwap": "VWAP"}
 
 TABLE_COLUMNS = [
-    ("code", "代码"), ("name", "名称"), ("close", "收盘价"), ("chg_pct", "涨跌%"),
+    ("national_team", "国家队"), ("code", "代码"), ("name", "名称"), ("close", "收盘价"), ("chg_pct", "涨跌%"),
     ("atr_pct", "ATR%"), ("bb_pos", "BB位置"), ("bbw", "BBW"), ("mfi", "MFI"),
     ("cmf", "CMF"), ("obv_5d", "OBV5日"), ("vs_vwap_pct", "vs VWAP%"),
 ]
@@ -63,9 +63,17 @@ app.layout = html.Div(
             sort_action="native",
             filter_action="native",
             page_size=25,
+            sort_by=[{"column_id": "national_team", "direction": "desc"}],
             style_table={"overflowX": "auto"},
             style_cell={"textAlign": "left", "padding": "4px 8px", "fontSize": 13},
             style_header={"fontWeight": "bold"},
+            style_data_conditional=[
+                {
+                    "if": {"filter_query": '{national_team} = "★"'},
+                    "backgroundColor": "rgba(255, 215, 0, 0.18)",
+                    "fontWeight": "bold",
+                }
+            ],
         ),
         html.H4("K线与指标", style={"marginTop": "16px"}),
         dcc.Loading(dcc.Graph(id="chart", style={"height": "900px"})),
