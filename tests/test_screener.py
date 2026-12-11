@@ -1,0 +1,45 @@
+"""Smoke tests for the indicator bridge and screener snapshot (offline, synthetic data)."""
+
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from ashare_screener.indicators import INDICATOR_COLUMNS, compute_indicators
+from ashare_screener.screener import _synthetic_bars, build_screener, snapshot_row
+from ashare_screener.universe import _fallback_universe, get_universe
+
+
+def test_universe_has_heavy_weights():
+    df = _fallback_universe(100)
+    assert len(df) >= 80
+    assert df["code"].is_unique
+    assert "600519" in set(df["code"])
+
+
+def test_indicator_bridge():
+    df = compute_indicators(_synthetic_bars("600519", "贵州茅台"), use_cache=False)
+    for col in INDICATOR_COLUMNS:
+        assert col in df.columns, col
+        assert len(df[col]) == len(df)
+    last = df.iloc[-1]
+    assert not math.isnan(last["atr"]) and last["atr"] > 0
+    assert last["bbUpper"] > last["bbMiddle"] > last["bbLower"]
+    assert 0 <= last["mfi"] <= 100
+    assert last["dcUpper"] >= last["close"] or last["dcUpper"] >= last["high"] - 1e-9
+
+
+def test_screener_demo():
+    universe = get_universe(limit=5, use_cache=False)
+    table = build_screener(universe, start="20240101", end="20250101", demo=True)
+    assert len(table) == len(universe)
+    row = snapshot_row("600519", "贵州茅台", compute_indicators(_synthetic_bars("600519", "贵州茅台"), use_cache=False))
+    assert row["close"] > 0 and row["mfi"] is not None
+
+
+if __name__ == "__main__":
+    test_universe_has_heavy_weights()
+    test_indicator_bridge()
+    test_screener_demo()
+    print("all tests passed")
