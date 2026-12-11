@@ -30,6 +30,10 @@ def test_indicator_bridge():
     assert last["bbUpper"] > last["bbMiddle"] > last["bbLower"]
     assert 0 <= last["mfi"] <= 100
     assert last["dcUpper"] >= last["close"] or last["dcUpper"] >= last["high"] - 1e-9
+    for col in ["bop", "psar", "ao", "co", "nvi", "ad", "ichimokuTenkan", "ichimokuSsa"]:
+        assert col in df.columns and not math.isnan(df[col].iloc[-1]), col
+    assert -1 <= last["bop"] <= 1
+    assert last["psarTrend"] in (-1, 0, 1)
 
 
 def test_screener_demo():

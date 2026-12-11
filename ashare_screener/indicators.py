@@ -19,6 +19,9 @@ INDICATOR_COLUMNS = [
     "bbUpper", "bbMiddle", "bbLower", "bbw", "bbwEma", "atr", "tr",
     "kcUpper", "kcMiddle", "kcLower", "dcUpper", "dcMiddle", "dcLower",
     "obv", "mfi", "cmf", "vwap",
+    "bop", "psar", "psarTrend", "ao", "co",
+    "ichimokuTenkan", "ichimokuKijun", "ichimokuSsa", "ichimokuSsb", "ichimokuLagging",
+    "nvi", "ad",
 ]
 
 

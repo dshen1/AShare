@@ -18,8 +18,14 @@ from .indicators import compute_indicators
 from .screener import build_screener, _synthetic_bars
 from .universe import get_universe
 
-OVERLAYS = {"bb": "Bollinger Bands (20,2)", "kc": "Keltner Channel (20)", "dc": "Donchian Channel (20)"}
-SUBPLOTS = {"atr": "ATR(14)", "bbw": "BB Width", "obv": "OBV", "mfi": "MFI(14)", "cmf": "CMF(20)", "vwap": "VWAP"}
+OVERLAYS = {
+    "bb": "Bollinger Bands (20,2)", "kc": "Keltner Channel (20)", "dc": "Donchian Channel (20)",
+    "psar": "Parabolic SAR", "ichimoku": "Ichimoku Cloud", "vwap": "VWAP",
+}
+SUBPLOTS = {
+    "atr": "ATR(14)", "bbw": "BB Width", "obv": "OBV", "mfi": "MFI(14)", "cmf": "CMF(20)",
+    "bop": "BOP", "ao": "AO", "co": "Chaikin Osc", "nvi": "NVI", "ad": "A/D Line",
+}
 
 TABLE_COLUMNS = [
     ("national_team", "国家队"), ("code", "代码"), ("name", "名称"), ("close", "收盘价"), ("chg_pct", "涨跌%"),
@@ -33,7 +39,7 @@ app.title = "A股重仓股筛选器 · 国家队青睐 Top100"
 app.layout = html.Div(
     [
         html.H2("A股重仓股筛选器 — 国家队青睐 Top 100 Heavy Weights"),
-        html.Div("数据: akshare (东方财富) · 指标: indicatorts (BB/BBW, ATR, Keltner, Donchian, OBV, MFI, CMF, VWAP)",
+        html.Div("数据: akshare (东方财富) · 指标: indicatorts (BB/BBW, ATR, Keltner, Donchian, VWAP, PSAR, Ichimoku, OBV, MFI, CMF, BOP, AO, Chaikin Osc, NVI, A/D)",
                  style={"color": "#666", "marginBottom": "12px"}),
         html.Div(
             [
@@ -51,7 +57,7 @@ app.layout = html.Div(
         html.Div(
             [
                 html.Div([html.Label("主图叠加"), dcc.Checklist(id="overlays", options=[{"label": v, "value": k} for k, v in OVERLAYS.items()], value=["bb", "kc", "dc"], inline=True)]),
-                html.Div([html.Label("副图指标"), dcc.Checklist(id="subplots", options=[{"label": v, "value": k} for k, v in SUBPLOTS.items()], value=["atr", "obv", "mfi", "cmf"], inline=True)]),
+                html.Div([html.Label("副图指标"), dcc.Checklist(id="subplots", options=[{"label": v, "value": k} for k, v in SUBPLOTS.items()], value=["atr", "ao", "obv", "mfi", "cmf"], inline=True)]),
             ],
             style={"margin": "8px 0"},
         ),
@@ -141,8 +147,24 @@ def update_chart(symbol, lookback, overlays, subplots, demo):
         "bb": [("bbUpper", "BB上轨", "rgba(255,165,0,0.8)"), ("bbMiddle", "BB中轨", "rgba(255,165,0,0.5)"), ("bbLower", "BB下轨", "rgba(255,165,0,0.8)")],
         "kc": [("kcUpper", "KC上轨", "rgba(0,176,240,0.8)"), ("kcMiddle", "KC中轨", "rgba(0,176,240,0.5)"), ("kcLower", "KC下轨", "rgba(0,176,240,0.8)")],
         "dc": [("dcUpper", "DC上轨", "rgba(146,208,80,0.8)"), ("dcMiddle", "DC中轨", "rgba(146,208,80,0.5)"), ("dcLower", "DC下轨", "rgba(146,208,80,0.8)")],
+        "vwap": [("vwap", "VWAP", "rgba(255,99,71,0.9)")],
     }
     for key in overlays or []:
+        if key == "psar":
+            colors = df["psarTrend"].map({1: "rgba(0,176,80,0.9)", -1: "rgba(220,60,60,0.9)", 0: "rgba(150,150,150,0.9)"})
+            fig.add_trace(go.Scatter(x=x, y=df["psar"], name="PSAR", mode="markers",
+                                     marker=dict(color=colors, size=5, symbol="circle")), row=1, col=1)
+            continue
+        if key == "ichimoku":
+            shift = 26
+            fig.add_trace(go.Scatter(x=x, y=df["ichimokuTenkan"], name="Ichimoku Tenkan", line=dict(color="rgba(255,105,180,0.9)", width=1)), row=1, col=1)
+            fig.add_trace(go.Scatter(x=x, y=df["ichimokuKijun"], name="Ichimoku Kijun", line=dict(color="rgba(65,105,225,0.9)", width=1)), row=1, col=1)
+            cloud_x = list(x)[shift:]
+            ssa = list(df["ichimokuSsa"])[: len(cloud_x)]
+            ssb = list(df["ichimokuSsb"])[: len(cloud_x)]
+            fig.add_trace(go.Scatter(x=cloud_x, y=ssa, name="Senkou A", line=dict(width=0), fillcolor="rgba(0,200,120,0.15)", fill="tonexty"), row=1, col=1)
+            fig.add_trace(go.Scatter(x=cloud_x, y=ssb, name="Senkou B", line=dict(width=0), fillcolor="rgba(200,60,60,0.12)", showlegend=True), row=1, col=1)
+            continue
         for col, label, color in overlay_traces[key]:
             fig.add_trace(go.Scatter(x=x, y=df[col], name=label, line=dict(color=color, width=1), mode="lines"), row=1, col=1)
 
@@ -152,13 +174,14 @@ def update_chart(symbol, lookback, overlays, subplots, demo):
         "obv": ("obv", "OBV", "rgba(60,186,186,0.9)", None),
         "mfi": ("mfi", "MFI", "rgba(255,159,64,0.9)", (20, 80)),
         "cmf": ("cmf", "CMF", "rgba(99,255,132,0.9)", (-0.2, 0.2)),
-        "vwap": (None, None, None, None),
+        "bop": ("bop", "BOP", "rgba(255,105,180,0.9)", (-1, 1)),
+        "ao": ("ao", "AO", "rgba(80,160,255,0.9)", (0,)),
+        "co": ("co", "Chaikin Osc", "rgba(255,200,60,0.9)", (0,)),
+        "nvi": ("nvi", "NVI", "rgba(160,120,255,0.9)", None),
+        "ad": ("ad", "A/D Line", "rgba(0,200,200,0.9)", None),
     }
     for i, key in enumerate(subplots or []):
         row = i + 2
-        if key == "vwap":
-            fig.add_trace(go.Scatter(x=x, y=df["vwap"], name="VWAP", line=dict(color="rgba(255,99,71,0.9)", width=1.5), mode="lines"), row=1, col=1)
-            continue
         col, label, color, band = subplot_traces[key]
         fig.add_trace(go.Scatter(x=x, y=df[col], name=label, line=dict(color=color, width=1.2), mode="lines"), row=row, col=1)
         if band:

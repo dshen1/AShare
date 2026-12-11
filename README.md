@@ -10,7 +10,9 @@ and a [Dash](https://dash.plotly.com/) (Plotly) dashboard.
 | Category | Indicators |
 | --- | --- |
 | Volatility | Bollinger Bands (20,2), Bollinger Band Width (90), ATR(14), Keltner Channel (20), Donchian Channel (20) |
-| Volume | OBV, MFI(14), CMF(20), VWAP |
+| Volume | OBV, MFI(14), CMF(20), VWAP, NVI, Accumulation/Distribution |
+| Trend | Balance of Power (BOP), Parabolic SAR, Ichimoku Cloud |
+| Momentum | Awesome Oscillator (AO), Chaikin Oscillator (CO) |
 
 The TypeScript engine (`src/indicators/engine.ts`) reads OHLCV JSON on stdin and
 writes all indicator series as JSON; the Python side calls it through

@@ -1,4 +1,6 @@
-import { atr, bb, bbw, cmf, kc, mfi, mmax, mmin, obv, vwap } from 'indicatorts';
+import {
+  ad, ao, atr, bb, bbw, bop, cmf, co, ichimokuCloud, kc, mfi, mmax, mmin, nvi, obv, psar, vwap,
+} from 'indicatorts';
 
 interface BarInput {
   symbol: string;
@@ -30,10 +32,22 @@ interface IndicatorOutput {
   mfi: (number | null)[];
   cmf: (number | null)[];
   vwap: (number | null)[];
+  bop: (number | null)[];
+  psar: (number | null)[];
+  psarTrend: (number | null)[];
+  ao: (number | null)[];
+  co: (number | null)[];
+  ichimokuTenkan: (number | null)[];
+  ichimokuKijun: (number | null)[];
+  ichimokuSsa: (number | null)[];
+  ichimokuSsb: (number | null)[];
+  ichimokuLagging: (number | null)[];
+  nvi: (number | null)[];
+  ad: (number | null)[];
 }
 
 function compute(input: BarInput): IndicatorOutput {
-  const { symbol, dates, high, low, close, volume } = input;
+  const { symbol, dates, open, high, low, close, volume } = input;
 
   const bbResult = bb(close, { period: 20 });
   const bbwResult = bbw(bbResult, { period: 90 });
@@ -43,6 +57,9 @@ function compute(input: BarInput): IndicatorOutput {
   const dcUpperRaw = mmax(high, { period: 20 });
   const dcLowerRaw = mmin(low, { period: 20 });
   const dcMiddle = dcUpperRaw.map((u, i) => (u == null || dcLowerRaw[i] == null ? null : (u + dcLowerRaw[i]) / 2));
+
+  const psarResult = psar(high, low, close);
+  const ichimoku = ichimokuCloud(high, low, close);
 
   return {
     symbol,
@@ -64,6 +81,18 @@ function compute(input: BarInput): IndicatorOutput {
     mfi: mfi(high, low, close, volume, { period: 14 }),
     cmf: cmf(high, low, close, volume, { period: 20 }),
     vwap: vwap(close, volume),
+    bop: bop(open, high, low, close),
+    psar: psarResult.psarResult,
+    psarTrend: psarResult.trends,
+    ao: ao(high, low),
+    co: co(high, low, close, volume).coResult,
+    ichimokuTenkan: ichimoku.tenkan,
+    ichimokuKijun: ichimoku.kijun,
+    ichimokuSsa: ichimoku.ssa,
+    ichimokuSsb: ichimoku.ssb,
+    ichimokuLagging: ichimoku.laggingSpan,
+    nvi: nvi(close, volume),
+    ad: ad(high, low, close, volume),
   };
 }
 
