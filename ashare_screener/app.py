@@ -50,6 +50,7 @@ app.layout = html.Div(
                 html.Label("回看天数", style={"marginLeft": "16px"}),
                 dcc.Slider(id="lookback", min=60, max=250, step=10, value=250, marks={60: "60", 150: "150", 250: "250"}),
                 html.Button("刷新数据", id="refresh", n_clicks=0, style={"marginLeft": "16px"}),
+                dcc.Interval(id="auto-load", interval=800, max_intervals=1),
                 dcc.Checklist(id="demo", options=[{"label": "离线演示数据", "value": "demo"}], value=[], style={"marginLeft": "16px"}),
             ],
             style={"display": "flex", "alignItems": "center", "gap": "4px", "flexWrap": "wrap"},
@@ -95,20 +96,26 @@ app.layout = html.Div(
     Output("symbol", "value"),
     Output("status", "children"),
     Input("refresh", "n_clicks"),
+    Input("auto-load", "n_intervals"),
     State("universe-size", "value"),
     State("demo", "value"),
 )
-def refresh_screener(n_clicks, size, demo):
+def refresh_screener(n_clicks, _auto, size, demo):
+    is_demo = bool(demo and "demo" in demo)
     universe = get_universe(limit=int(size))
-    df = build_screener(
+    df, errors = build_screener(
         universe,
         start=default_start(400),
         end=pd.Timestamp.today().strftime("%Y%m%d"),
-        demo=bool(demo and "demo" in demo),
+        demo=is_demo,
     )
     options = [{"label": f"{r.code} {r.name}", "value": r.code} for r in df.itertuples()]
     value = options[0]["value"] if options else None
-    status = f"已加载 {len(df)} 只股票 · {'离线演示数据' if demo and 'demo' in demo else 'akshare 实时数据'} · 更新于 {pd.Timestamp.now():%Y-%m-%d %H:%M}"
+    source = "离线演示数据" if is_demo else "akshare 实时数据"
+    status = f"已加载 {len(df)}/{len(universe)} 只股票 · {source} · 更新于 {pd.Timestamp.now():%Y-%m-%d %H:%M}"
+    if errors:
+        hint = "演示模式: --demo" if not is_demo else ""
+        status += f" · {len(errors)} 只失败(如 {errors[0]})" + (f" · 网络受限时可试 {hint}" if hint else "")
     return df.to_dict("records"), options, value, status
 
 

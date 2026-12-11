@@ -38,11 +38,11 @@ def test_indicator_bridge():
 
 def test_screener_demo():
     universe = get_universe(limit=5, use_cache=False)
-    table = build_screener(universe, start="20240101", end="20250101", demo=True)
-    assert len(table) == len(universe)
+    table, errors = build_screener(universe, start="20240101", end="20250101", demo=True)
+    assert len(table) == len(universe) and errors == []
     row = snapshot_row("600519", "贵州茅台", compute_indicators(_synthetic_bars("600519", "贵州茅台"), use_cache=False), national_team=True)
     assert row["close"] > 0 and row["mfi"] is not None and row["national_team"] == "★"
-    table_nt = build_screener(get_universe(limit=5, use_cache=False), start="20240101", end="20250101", demo=True)
+    table_nt, _ = build_screener(get_universe(limit=5, use_cache=False), start="20240101", end="20250101", demo=True)
     assert "national_team" in table_nt.columns
 
 

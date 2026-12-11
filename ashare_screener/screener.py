@@ -6,7 +6,7 @@ import math
 
 import pandas as pd
 
-from .data import fetch_bars, fetch_name
+from .data import fetch_bars
 from .indicators import compute_indicators
 
 
@@ -39,9 +39,13 @@ def snapshot_row(code: str, name: str, df: pd.DataFrame, national_team: bool = F
     }
 
 
-def build_screener(universe: pd.DataFrame, start: str, end: str, adjust: str = "qfq", demo: bool = False) -> pd.DataFrame:
-    """Compute the snapshot for every symbol in the universe. In demo mode, bars are synthetic."""
+def build_screener(universe: pd.DataFrame, start: str, end: str, adjust: str = "qfq", demo: bool = False) -> tuple[pd.DataFrame, list[str]]:
+    """Compute the snapshot for every symbol in the universe.
+
+    Returns (table, errors). In demo mode, bars are synthetic. `errors` holds one
+    short message per symbol that failed to load (e.g. network / rate limit)."""
     rows = []
+    errors: list[str] = []
     for _, row in universe.iterrows():
         code, name = str(row["code"]), str(row["name"])
         try:
@@ -49,15 +53,14 @@ def build_screener(universe: pd.DataFrame, start: str, end: str, adjust: str = "
                 df = _synthetic_bars(code, name)
             else:
                 df = fetch_bars(code, start, end, adjust)
-                if not df.empty:
-                    name = fetch_name(code) or name
             if df.empty:
+                errors.append(f"{code}: 无数据")
                 continue
             df = compute_indicators(df)
             rows.append(snapshot_row(code, name, df, bool(row.get("national_team", False))))
-        except Exception:
-            continue
-    return pd.DataFrame(rows)
+        except Exception as exc:
+            errors.append(f"{code}: {type(exc).__name__}")
+    return pd.DataFrame(rows), errors
 
 
 def _synthetic_bars(code: str, name: str, n: int = 250) -> pd.DataFrame:
