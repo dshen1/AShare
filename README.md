@@ -18,6 +18,13 @@ The TypeScript engine (`src/indicators/engine.ts`) reads OHLCV JSON on stdin and
 writes all indicator series as JSON; the Python side calls it through
 `node dist/indicators/engine.js` (`ashare_screener/indicators.py`).
 
+## TongDaXin sub-chart indicators (pure Python)
+
+`ashare_screener/subchart.py` converts a TongDaXin "副图指标" formula set (控盘度 control
+degree, 主力资金流向 main-force capital flow, 资金/控盘共振信号) to pandas via
+`compute_subchart(df)`. It runs on the normalized bars from `data.fetch_bars`, or straight
+from yfinance with `fetch_bars_yf("600519.SS")` (needs `pip install yfinance`).
+
 ## Data
 
 - Universe: CSI 300 constituent weights via akshare (`index_stock_cons_weight_csindex`), top 100 by weight.

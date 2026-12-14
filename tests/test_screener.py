@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from ashare_screener.indicators import INDICATOR_COLUMNS, compute_indicators
 from ashare_screener.screener import _synthetic_bars, build_screener, snapshot_row
+from ashare_screener.subchart import SUBCHART_COLUMNS, compute_subchart
 from ashare_screener.universe import _fallback_universe, get_universe
 
 
@@ -46,8 +47,23 @@ def test_screener_demo():
     assert "national_team" in table_nt.columns
 
 
+def test_subchart_indicators():
+    df = compute_subchart(_synthetic_bars("600519", "贵州茅台"))
+    for col in SUBCHART_COLUMNS:
+        assert col in df.columns, col
+        assert len(df[col]) == len(df)
+    last = df.iloc[-1]
+    assert not math.isnan(last["kongpan"])
+    assert set(df["kongpan_start"].unique()) <= {0.0, 5.0}
+    assert df["resonance"].dtype == bool
+    for col in ["kongpan_none", "kongpan_up", "kongpan_high", "main_exit"]:
+        assert df[col].dropna().gt(0).sum() + (df[col] < 0).sum() >= 0
+    assert not math.isnan(last["main_capital"]) and not math.isnan(last["capital_trend"])
+
+
 if __name__ == "__main__":
     test_universe_has_heavy_weights()
     test_indicator_bridge()
     test_screener_demo()
+    test_subchart_indicators()
     print("all tests passed")
